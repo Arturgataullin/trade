@@ -232,7 +232,7 @@ function Dashboard({
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
+    void Promise.resolve().then(loadCatalog);
   }, [loadCatalog]);
 
   return (
@@ -355,7 +355,6 @@ export default function App() {
   useEffect(() => {
     let active = true;
     if (!token) {
-      setRestoring(false);
       return;
     }
 
@@ -387,6 +386,7 @@ export default function App() {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
+    setRestoring(false);
     setNotice("");
   }
 
@@ -403,7 +403,10 @@ export default function App() {
     return (
       <AuthScreen
         notice={notice}
-        onAuthenticated={(accessToken) => setToken(accessToken)}
+        onAuthenticated={(accessToken) => {
+          setRestoring(true);
+          setToken(accessToken);
+        }}
       />
     );
   }

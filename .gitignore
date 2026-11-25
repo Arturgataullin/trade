@@ -6,6 +6,7 @@ venv/
 
 # Environment
 .env
+.env.deploy
 
 # Frontend
 node_modules/

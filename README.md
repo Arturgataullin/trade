@@ -57,7 +57,7 @@ Linux/macOS:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.lock
 ```
 
 Windows PowerShell:
@@ -65,7 +65,7 @@ Windows PowerShell:
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.lock
 ```
 
 ### 4. Применить миграции
@@ -122,9 +122,6 @@ npm --prefix frontend run dev
 - Swagger UI: <http://localhost:8000/docs>.
 
 ## Просмотр содержимого базы данных
-
-docker compose exec db psql -U exchange_user -d exchange_simulator
-TRUNCATE TABLE simulations RESTART IDENTITY CASCADE;
 
 PostgreSQL работает внутри контейнера `db`. Чтобы открыть интерактивную консоль
 `psql`, выполните из корня проекта:
@@ -296,8 +293,9 @@ PostgreSQL и возвращает его ID. Отдельные процесс�
 
 Остановка ждёт окончания текущей транзакции шага, устанавливает `stopped`
 и отменяет оставшиеся заявки. Завершение всех шагов устанавливает `completed`
-и тоже освобождает резервы. Версия движка теперь `2`: старые незавершённые
-запуски версии `1` получают статус `failed`; их конфигурацию можно запустить заново.
+и тоже освобождает резервы. Новые запуски используют версию движка `3`.
+Старые незавершённые запуски версии `1` получают статус `failed`; их
+конфигурацию можно запустить заново.
 
 API текущего состояния (доступно только владельцу эксперимента):
 
@@ -444,6 +442,15 @@ Backend-тесты используют отдельную SQLite в памят�
 ```bash
 docker compose down
 ```
+
+## Развёртывание и итоговая проверка
+
+Контейнерный запуск API, обработчиков, PostgreSQL и web-сервера с HTTPS описан
+в [ИПП](docs/IPP.md). Порядок автоматической и ручной проверки приведён в
+[ПМИ](docs/PMI.md). Для отдельного тестового сервера используется
+`compose.deploy.yaml`; локальный `compose.yaml` сохраняет прежний режим
+разработки. GitHub Actions запускает backend-тесты, frontend-тесты, lint,
+сборку frontend и контейнеров при push и pull request.
 
 ## Основные HTTP-коды
 
