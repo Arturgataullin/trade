@@ -172,18 +172,44 @@ export type SimulationResults = {
   balances: ParticipantBalance[];
 };
 
+const ERROR_MESSAGES: Record<string, string> = {
+  "Incorrect email or password": "Неверный email или пароль",
+  "Email is already registered": "Этот email уже зарегистрирован",
+  "Could not validate credentials": "Сессия завершена. Войдите снова",
+  "Administrator access required": "Доступно только администратору",
+  "Experiment not found": "Эксперимент не найден",
+  "Experiment is already running": "Эксперимент уже запущен",
+  "Experiment is not running": "Эксперимент не выполняется",
+  "A running experiment cannot be edited": "Нельзя изменить выполняющийся эксперимент",
+  "An asset with this symbol already exists": "Актив с таким символом уже существует",
+  "This trading instrument already exists": "Такая торговая пара уже существует",
+  "Asset not found": "Актив не найден",
+  "Trading instrument not found": "Торговая пара не найдена",
+  "User not found": "Пользователь не найден",
+  "Insufficient available balance": "Недостаточно доступных средств",
+};
+
+export function localizeServerMessage(message: string): string {
+  return ERROR_MESSAGES[message] ?? message;
+}
+
+function validationMessage(item: unknown): string {
+  if (!item || typeof item !== "object" || !("msg" in item)) {
+    return "Некорректные данные";
+  }
+  const message = String(item.msg);
+  if (message.startsWith("value is not a valid email address")) {
+    return "Укажите действительный email";
+  }
+  return "Проверьте введённые данные";
+}
+
 function errorMessage(payload: unknown, status: number): string {
   if (payload && typeof payload === "object" && "detail" in payload) {
     const detail = payload.detail;
-    if (typeof detail === "string") return detail;
+    if (typeof detail === "string") return localizeServerMessage(detail);
     if (Array.isArray(detail)) {
-      return detail
-        .map((item) =>
-          item && typeof item === "object" && "msg" in item
-            ? String(item.msg)
-            : "Некорректные данные",
-        )
-        .join(". ");
+      return [...new Set(detail.map(validationMessage))].join(". ");
     }
   }
 

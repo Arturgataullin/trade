@@ -2,7 +2,7 @@ import { useCallback, useReducer, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
-  apiRequest, type Instrument, type OrderBook, type ParticipantBalance,
+  apiRequest, localizeServerMessage, type Instrument, type OrderBook, type ParticipantBalance,
   type RunParticipant, type Simulation, type SimulationResults,
   type SimulationRun, type TradingOrder, type TradingTrade,
 } from "./api";
@@ -103,8 +103,8 @@ export function SimulationMonitor({ token, instruments, simulation, run, onBack,
             <Metric label={`Текущий портфель, ${quoteSymbol}`} value={decimalLabel(results.portfolio_value)} />
             <Metric label={`Прибыль, ${quoteSymbol}`} value={decimalLabel(results.profit)} tone={results.profit.startsWith("-") ? "negative" : "positive"} />
             <Metric label="Доходность, %" value={decimalLabel(results.return_pct, 4)} />
-            <Metric label="Сделки стратегии" value={String(results.test_trade_count)} />
-            <Metric label="Все сделки" value={String(results.trade_count)} />
+            <Metric label="Сделки стратегии, все пары" value={String(results.test_trade_count)} />
+            <Metric label="Сделки по всем парам" value={String(results.trade_count)} />
           </div>
           <p className="panel-note">Стоимость портфеля включает доступные и зарезервированные средства и активы по последним ценам сделок.</p>
           {results.return_pct === null && <p className="panel-note">Доходность не определена: начальная стоимость портфеля равна нулю.</p>}
@@ -211,7 +211,7 @@ function HistoryPage({ simulationId, runId, instrumentId, token, refreshVersion,
       {rows.map((row) => "side" in row ? (
         <tr key={row.id}><td>#{row.id}</td><td>{row.step}</td><td>#{row.participant_id}</td><td className={row.side === "BUY" ? "positive" : "negative"}>{row.side}</td>
           <td>{decimalLabel(row.price)}</td><td>{decimalLabel(row.volume)}</td><td>{decimalLabel(row.remaining_volume)}</td>
-          <td>{orderStatuses[row.status]}{row.rejection_reason && <small className="negative">{row.rejection_reason}</small>}</td></tr>
+          <td>{orderStatuses[row.status]}{row.rejection_reason && <small className="negative">{localizeServerMessage(row.rejection_reason)}</small>}</td></tr>
       ) : (
         <tr key={row.id}><td>#{row.id}</td><td>{row.step}</td><td>{decimalLabel(row.price)}</td><td>{decimalLabel(row.volume)}</td>
           <td>{decimalLabel(row.quote_amount)}</td><td>#{row.buy_order_id} / #{row.sell_order_id}</td></tr>

@@ -183,7 +183,7 @@ function AuthScreen({
             </label>
           )}
 
-          {error && <div className="form-error">{error}</div>}
+          {error && <div className="form-error" role="alert">{error}</div>}
 
           <button className="primary-button" disabled={pending} type="submit">
             {pending
