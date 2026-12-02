@@ -23,6 +23,9 @@ def main() -> None:
     if not email or not password:
         raise SystemExit("Set DEMO_EMAIL and DEMO_PASSWORD before seeding demo data")
     credentials = UserCreate(email=email, password=password)
+    steps = int(os.environ.get("DEMO_STEPS", "100"))
+    if steps < 1:
+        raise SystemExit("DEMO_STEPS must be positive")
 
     seed_market()
     with SessionLocal() as db:
@@ -43,7 +46,7 @@ def main() -> None:
         }
         config = SimulationWrite.model_validate({
             "name": DEMO_NAME,
-            "duration_steps": 100,
+            "duration_steps": steps,
             "seed": 42,
             "background_initial_quote_balance": 100000,
             "background_min_order_volume": 0.01,

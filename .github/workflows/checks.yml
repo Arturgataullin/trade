@@ -42,4 +42,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose --env-file .env.deploy.example -f compose.deploy.yaml config --quiet
-      - run: docker compose --env-file .env.deploy.example -f compose.deploy.yaml build api web
+      - run: docker compose --env-file .env.ci.example -f compose.deploy.yaml up -d --build
+      - run: curl --fail --insecure --retry 15 --retry-delay 2 --retry-connrefused https://localhost/health
+      - run: curl --fail --insecure https://localhost/ | grep -F 'Exchange Simulator'
+      - run: docker compose --env-file .env.ci.example -f compose.deploy.yaml exec -T -e DEMO_EMAIL=demo@example.org -e DEMO_PASSWORD=demo-password-123 -e DEMO_STEPS=5 api python -m backend.scripts.seed_demo
+      - run: docker compose --env-file .env.ci.example -f compose.deploy.yaml exec -T -e DEMO_EMAIL=demo@example.org -e DEMO_PASSWORD=demo-password-123 api python -m backend.scripts.smoke_deployment
+      - if: always()
+        run: docker compose --env-file .env.ci.example -f compose.deploy.yaml logs --tail=100 api worker web migrate
+      - if: always()
+        run: docker compose --env-file .env.ci.example -f compose.deploy.yaml down -v

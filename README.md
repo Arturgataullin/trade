@@ -450,7 +450,7 @@ docker compose down
 [ПМИ](docs/PMI.md). Для отдельного тестового сервера используется
 `compose.deploy.yaml`; локальный `compose.yaml` сохраняет прежний режим
 разработки. GitHub Actions запускает backend-тесты, frontend-тесты, lint,
-сборку frontend и контейнеров при push и pull request.
+сборку и проверку контейнеров: миграции, HTTPS и завершение демо запуска.
 
 ## Основные HTTP-коды
 
