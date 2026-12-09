@@ -1,59 +1,77 @@
-# ИПП — инструкция по подготовке и применению
+# ИПП: инструкция по подготовке и применению
+
+- **Проект:** Exchange Simulator
+- **Автор:** Arturgataullin
+- **Репозиторий:** [github.com/Arturgataullin/trade](https://github.com/Arturgataullin/trade)
+- **Демонстрационный адрес:** [exchange-sim.psp.dozen.mephi.ru](https://exchange-sim.psp.dozen.mephi.ru)
+- **Редакция документа:** 10.12.2026
 
 ## Назначение
 
-Exchange Simulator позволяет зарегистрированному пользователю настроить биржевой эксперимент, запустить его и просмотреть заявки, сделки, балансы и результат тестируемой стратегии.
+В Exchange Simulator пользователь настраивает эксперимент с торговыми инструментами и стратегиями, запускает его и просматривает заявки, сделки, балансы и результат.
 
 ## Подготовка сервера
 
-Нужны Docker Engine с Compose, доменное имя и открытые входящие порты 80 и 443. DNS запись домена должна указывать на сервер. Сертификат HTTPS выдаётся Caddy автоматически после первого запуска.
+Для запуска нужны Docker Engine с Compose и домен, указывающий на сервер. Входящие порты 80 и 443 должны быть открыты. При первом запуске Caddy получает сертификат HTTPS.
 
-Из чистого репозитория:
+На сервере клонируйте репозиторий и создайте файл настроек:
 
 ```bash
+git clone https://github.com/Arturgataullin/trade.git
+cd trade
 cp .env.deploy.example .env.deploy
 ```
 
-В `.env.deploy` задайте `APP_DOMAIN`, `POSTGRES_PASSWORD`, `DATABASE_URL_DOCKER`, `JWT_SECRET` и `PASSWORD_PEPPER`. Пароль в `DATABASE_URL_DOCKER` должен совпадать с `POSTGRES_PASSWORD`; если он содержит специальные символы URL, закодируйте их в адресе. Секреты должны отличаться от примеров и не попадать в Git.
+Заполните в `.env.deploy` переменные `APP_DOMAIN`, `POSTGRES_PASSWORD`, `DATABASE_URL_DOCKER`, `JWT_SECRET` и `PASSWORD_PEPPER`. Для демонстрационного сервера значение `APP_DOMAIN` равно `exchange-sim.psp.dozen.mephi.ru`. В строке `DATABASE_URL_DOCKER` используйте адрес `db:5432` и тот же пароль, что в `POSTGRES_PASSWORD`. Специальные символы пароля в URL нужно закодировать. Не оставляйте примерные секреты и не добавляйте `.env.deploy` в Git.
+
+На демонстрационном сервере команды Docker выполняются через `sudo`:
 
 ```bash
-docker compose --env-file .env.deploy -f compose.deploy.yaml up -d --build
-docker compose --env-file .env.deploy -f compose.deploy.yaml ps
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml up -d --build
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml ps -a
 ```
 
-Compose поднимает PostgreSQL, применяет миграции, затем запускает API, пул из двух обработчиков и web-сервер. Откройте `https://<APP_DOMAIN>/health` и ожидайте `{"status":"ok"}`. Данные PostgreSQL и сертификаты Caddy сохраняются в томах Docker.
+Compose запускает PostgreSQL и применяет миграции. После этого стартуют API, два обработчика экспериментов и Caddy с сайтом. Контейнер `migrate` должен завершиться с кодом `0`. Проверьте `https://<APP_DOMAIN>/health`: ответом будет `{"status":"ok"}`. База данных и сертификаты Caddy хранятся в томах Docker.
 
-Для обновления кода из репозитория повторите `up -d --build`. Миграции применяются перед запуском новых контейнеров API и обработчиков. Перед обновлением рабочей системы создайте резервную копию БД.
+Для обновления выполните `git pull --ff-only origin main` и снова запустите `sudo docker compose --env-file .env.deploy -f compose.deploy.yaml up -d --build`. Compose применит миграции перед запуском новых контейнеров API и обработчиков. Перед обновлением сделайте резервную копию БД.
 
 ## Демонстрационные данные
 
-Чтобы добавить BTC, ETH, USD, пары BTC/USD и ETH/USD, пользователя и готовый эксперимент, задайте логин и пароль только для этого вызова:
+Эта команда добавляет BTC, ETH, USD, пары BTC/USD и ETH/USD, демо пользователя и сохранённый эксперимент. Укажите логин и пароль для демо пользователя:
 
 ```bash
-docker compose --env-file .env.deploy -f compose.deploy.yaml exec -e DEMO_EMAIL=demo@example.org -e DEMO_PASSWORD=replace_with_demo_password api python -m backend.scripts.seed_demo
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml exec -e DEMO_EMAIL=demo@example.org -e DEMO_PASSWORD=replace_with_demo_password api python -m backend.scripts.seed_demo
 ```
 
-Команда повторяемая: существующий пользователь и эксперимент с названием «Демо: BTC/USD и ETH/USD» не дублируются. Демо пользователь не получает права администратора. Для создания первого администратора зарегистрируйте отдельную учётную запись и выполните `python -m backend.scripts.promote_admin` внутри контейнера API.
+При повторном запуске пользователь и эксперимент «Демо: BTC/USD и ETH/USD» не дублируются. Пароль пользователя и число тактов уже созданного эксперимента остаются прежними. Демо пользователь не получает права администратора.
+
+Чтобы назначить первого администратора, сначала зарегистрируйте отдельного пользователя на сайте, затем выполните:
+
+```bash
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml exec api python -m backend.scripts.promote_admin user@example.org
+```
+
+Вместо `user@example.org` укажите email этого пользователя.
 
 ## Работа пользователя
 
-1. Откройте сайт и войдите. При первом использовании зарегистрируйтесь.
-2. В «Экспериментах» создайте конфигурацию или откройте демонстрационную. Задайте инструменты, число тактов, seed, балансы, объёмы и стратегии.
-3. Сохраните конфигурацию и нажмите «Запустить». Запуск выполняют отдельные обработчики.
-4. На экране мониторинга нажимайте «Обновить», чтобы получить свежий прогресс, стакан, сделки и результат. Обновление страницы не удаляет запуск.
-5. После последнего такта статус станет «Завершён». Можно остановить активный запуск кнопкой «Остановить».
+1. Зарегистрируйтесь на сайте или войдите в существующую учётную запись.
+2. В разделе «Эксперименты» создайте конфигурацию или откройте демо эксперимент. Укажите инструменты, число тактов, seed, балансы, объёмы и стратегии.
+3. Сохраните конфигурацию и нажмите «Запустить». Такты выполняются в фоновых обработчиках.
+4. На экране мониторинга нажимайте «Обновить», чтобы увидеть прогресс, стакан, сделки и результат. Обновление страницы не удаляет запуск.
+5. Дождитесь статуса «Завершён» либо остановите активный запуск кнопкой «Остановить».
 
 Администратор управляет ролями пользователей, активами и торговыми инструментами. Обычный пользователь видит только свои эксперименты и запуски.
 
 ## Диагностика
 
 ```bash
-docker compose --env-file .env.deploy -f compose.deploy.yaml logs --tail=100 api worker web migrate
-docker compose --env-file .env.deploy -f compose.deploy.yaml ps
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml logs --tail=100 api worker web migrate
+sudo docker compose --env-file .env.deploy -f compose.deploy.yaml ps -a
 ```
 
-Если миграции завершились с ошибкой, проверьте строку подключения и состояние `db`. Если сайт открывается, а такты не идут, проверьте журнал `worker`. Для корректной остановки используйте `docker compose --env-file .env.deploy -f compose.deploy.yaml down`; тома при этом сохраняются.
+Если миграции завершились с ошибкой, проверьте строку подключения и состояние `db`. Если сайт работает, но такты не идут, смотрите журнал `worker`. Для остановки приложения используйте `sudo docker compose --env-file .env.deploy -f compose.deploy.yaml down`: тома останутся на месте. Команда `down -v` удалит тома вместе с данными.
 
 ## Локальная разработка
 
-Команды для ручного запуска без контейнеров приложения приведены в [README](../README.md).
+Локальный запуск без контейнеров приложения описан в [README](../README.md).
