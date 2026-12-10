@@ -37,7 +37,7 @@ docker compose --env-file .env.deploy.example -f compose.deploy.yaml build api w
 
 ## Развёртывание из чистого репозитория
 
-1. Клонировать [репозиторий](https://github.com/Arturgataullin/trade) на сервер, создать `.env.deploy` по [ИПП](IPP.md), направить домен на сервер и открыть порты 80 и 443.
+1. Клонировать [репозиторий](https://github.com/Arturgataullin/trade) на сервер, создать `.env.deploy` по [РА](RA.md), направить домен на сервер и открыть порты 80 и 443.
 2. Запустить `sudo docker compose --env-file .env.deploy -f compose.deploy.yaml up -d --build`.
 3. Убедиться, что `db`, `api`, `worker` и `web` работают, а `migrate` завершился с кодом 0.
 4. Открыть `https://<APP_DOMAIN>/health` и главную страницу.
@@ -46,7 +46,7 @@ docker compose --env-file .env.deploy.example -f compose.deploy.yaml build api w
 
 ## Результаты испытаний
 
-Испытания проведены 09.12.2026 на коммите `3c0fb54`. Задания `backend`, `frontend` и `containers` прошли; результаты есть в [GitHub Actions](https://github.com/Arturgataullin/trade/actions). Главная страница [exchange-sim.psp.dozen.mephi.ru](https://exchange-sim.psp.dozen.mephi.ru/) ответила HTTP 200 с действительным сертификатом. Запрос к `/health` вернул `{"status":"ok"}`. Остальные сценарии проверены вручную.
+Испытания проведены 09.12.2026 на коммите `3c0fb54`. Задания `backend`, `frontend` и `containers` прошли; результаты есть в [GitHub Actions](https://github.com/Arturgataullin/trade/actions). Главная страница [exchange-sim.psp.dozen.mephi.ru](https://exchange-sim.psp.dozen.mephi.ru/) ответила HTTP 200 с действительным сертификатом. Запрос к `/health` вернул `{"status":"ok"}`. Остальные сценарии из таблицы проверены вручную. Пользовательский порядок работы описан в [РП](RP.md).
 
 | № | Что проверить | Ожидаемый результат | Получено | Итог |
 |---|---|---|---|---|
